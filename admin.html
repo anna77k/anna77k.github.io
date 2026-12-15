@@ -427,9 +427,14 @@ ${sec.items.map(cardHtml).join('\n')}
 
   // ---------- GitHub ----------
   async function gh(path, opt = {}) {
-    const url = `https://api.github.com/repos/${cfg.repo}/${path}`;
-    const r = await fetch(url, Object.assign({}, opt, { headers: Object.assign({
-      Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, opt.headers || {}) }));
+    const url = `https://api.github.com/repos/${cfg.repo}` + (path ? '/' + path : '');
+    let r;
+    try {
+      r = await fetch(url, Object.assign({}, opt, { headers: Object.assign({
+        Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json' }, opt.headers || {}) }));
+    } catch (e) {
+      throw new Error('GitHub에 연결하지 못했습니다. 광고 차단·개인정보 보호 확장 프로그램, VPN, 인터넷 연결을 확인해 보세요. (api.github.com 접속 필요)');
+    }
     if (!r.ok) {
       let m = ''; try { m = (await r.json()).message; } catch (e) {}
       const err = new Error(`GitHub ${r.status}: ${m || r.statusText}`); err.status = r.status; throw err;
@@ -497,7 +502,7 @@ ${sec.items.map(cardHtml).join('\n')}
   function readSettings() {
     cfg.repo = $('sRepo').value.trim() || 'anna77k/anna77k.github.io';
     cfg.branch = $('sBranch').value.trim() || 'main'; cfg.path = $('sPath').value.trim() || 'index.html';
-    cfg.token = $('sToken').value.trim();
+    cfg.token = $('sToken').value.replace(/[^\x21-\x7e]/g, '');
   }
   $('formSettings').addEventListener('submit', (e) => { e.preventDefault(); readSettings(); saveCfg(); $('dlgSettings').close(); renderStatus(); toast('설정을 저장했습니다'); });
   $('sClear').addEventListener('click', () => { $('sToken').value = ''; cfg.token = ''; saveCfg(); renderStatus(); $('sMsg').textContent = '토큰을 지웠습니다.'; });
