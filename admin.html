@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<title>annapig 관리자</title>
+<style>
+  :root {
+    --bg: #f6f6f8; --panel: #fff; --text: #1d1d22; --muted: #6b6b76; --line: #e4e4ea;
+    --accent: #e0457b; --accent-ink: #fff; --accent-soft: #fde8ef; --danger: #d23a3a; --ok: #1f9d62;
+    --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 14px rgba(0,0,0,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#141417; --panel:#1d1d22; --text:#ececf1; --muted:#9a9aa6; --line:#2c2c34;
+      --accent-soft:#3a1c28; --shadow:0 1px 2px rgba(0,0,0,.4); }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+    font:15px/1.5 system-ui,-apple-system,"Segoe UI","Noto Sans KR","Apple SD Gothic Neo",sans-serif; }
+  button, input, select { font:inherit; color:inherit; }
+  header { position:sticky; top:0; z-index:5; background:var(--panel); border-bottom:1px solid var(--line); }
+  .bar { max-width:1000px; margin:0 auto; padding:12px 16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; margin-right:auto; letter-spacing:-.01em; }
+  h1 small { font-weight:400; color:var(--muted); font-size:13px; margin-left:8px; }
+  .btn { border:1px solid var(--line); background:var(--panel); border-radius:9px; padding:7px 13px; cursor:pointer; }
+  .btn:hover { border-color:var(--accent); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:600; }
+  .btn.primary:disabled { opacity:.45; cursor:default; }
+  .btn.danger { color:var(--danger); }
+  .btn.sm { padding:4px 9px; font-size:13px; border-radius:7px; }
+  main { max-width:1000px; margin:0 auto; padding:16px; }
+  .tools { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+  .tabs { display:flex; gap:6px; }
+  .tab { border:1px solid var(--line); background:var(--panel); border-radius:999px; padding:6px 14px; cursor:pointer; }
+  .tab[aria-selected="true"] { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:600; }
+  .tab span { opacity:.75; font-size:12px; margin-left:4px; }
+  .search { flex:1; min-width:160px; border:1px solid var(--line); background:var(--panel); border-radius:9px; padding:7px 12px; }
+  .status { font-size:13px; color:var(--muted); }
+  .status b.dirty { color:var(--accent); }
+  .hint { font-size:13px; color:var(--muted); margin:0 0 10px; }
+  .list { display:flex; flex-direction:column; gap:6px; }
+  .row { display:grid; grid-template-columns:22px 28px 56px 1fr auto; gap:10px; align-items:center;
+    background:var(--panel); border:1px solid var(--line); border-radius:11px; padding:8px 10px; box-shadow:var(--shadow); }
+  .row.dragover { outline:2px dashed var(--accent); }
+  .row.new { background:var(--accent-soft); }
+  .grip { cursor:grab; color:var(--muted); text-align:center; user-select:none; }
+  .grip.off { opacity:.25; cursor:default; }
+  .num { color:var(--muted); font-size:12px; text-align:right; font-variant-numeric:tabular-nums; }
+  .thumb { width:56px; height:56px; border-radius:9px; background:var(--bg); object-fit:cover; border:1px solid var(--line); }
+  .info { min-width:0; }
+  .info .t { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .info .u { font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .acts { display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end; }
+  .empty { text-align:center; color:var(--muted); padding:40px 0; }
+  dialog { border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--text); padding:0;
+    width:min(560px, calc(100vw - 24px)); box-shadow:0 20px 60px rgba(0,0,0,.3); }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  .dlg { padding:18px; display:flex; flex-direction:column; gap:12px; }
+  .dlg h2 { margin:0; font-size:17px; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); }
+  label input[type=text], label input[type=url], label input[type=password], label select {
+    border:1px solid var(--line); background:var(--bg); border-radius:8px; padding:8px 10px; color:var(--text); font-size:15px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .imgrow { display:flex; gap:12px; align-items:center; }
+  .imgrow img { width:72px; height:72px; border-radius:10px; object-fit:cover; border:1px solid var(--line); background:var(--bg); }
+  .imgrow > div { flex:1; display:flex; flex-direction:column; gap:6px; }
+  .foot { display:flex; gap:8px; justify-content:flex-end; align-items:center; }
+  .warn { color:var(--danger); font-size:13px; min-height:1em; margin:0; }
+  .note { font-size:13px; color:var(--muted); line-height:1.6; margin:0; }
+  .note code { background:var(--bg); padding:1px 5px; border-radius:4px; }
+  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#222; color:#fff; padding:10px 16px;
+    border-radius:10px; font-size:14px; opacity:0; pointer-events:none; transition:opacity .2s; z-index:20; max-width:90vw; }
+  #toast.show { opacity:1; }
+  @media (max-width:640px) {
+    .row { grid-template-columns:40px 1fr; grid-template-areas:"th info" "th acts"; }
+    .row .grip, .row .num { display:none; }
+    .thumb { grid-area:th; }
+    .info { grid-area:info; } .acts { grid-area:acts; justify-content:flex-start; }
+    .two { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>annapig 관리자 <small id="status"></small></h1>
+    <button class="btn" id="btnLoad" title="사이트의 index.html 다시 불러오기">↻ 불러오기</button>
+    <button class="btn" id="btnFile" title="내 컴퓨터의 index.html 열기">📂 파일 열기</button>
+    <button class="btn" id="btnDownload">⬇ index.html 받기</button>
+    <button class="btn" id="btnSettings">⚙ GitHub 설정</button>
+    <button class="btn primary" id="btnSave" disabled>GitHub에 저장</button>
+  </div>
+</header>
+
+<main>
+  <div class="tools">
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <input class="search" id="search" type="search" placeholder="제목·링크 검색" />
+    <button class="btn primary" id="btnAdd">＋ 새 항목</button>
+  </div>
+  <p class="hint" id="hint"></p>
+  <div class="list" id="list"></div>
+</main>
+
+<input type="file" id="filePick" accept=".html,text/html" hidden />
+
+<!-- 항목 편집 -->
+<dialog id="dlgItem">
+  <form method="dialog" class="dlg" id="formItem">
+    <h2 id="dlgItemTitle">항목</h2>
+    <label>제목
+      <input type="text" id="fTitle" required placeholder="[annapig] Cute Sticker" />
+    </label>
+    <label>스토어 링크
+      <input type="url" id="fUrl" required placeholder="https://apps.samsung.com/..." />
+    </label>
+    <label>이미지 (주소 또는 img/파일명)
+      <input type="text" id="fImage" placeholder="https://img.samsungapps.com/... 또는 img/45.gif" />
+    </label>
+    <div class="imgrow">
+      <img id="fPreview" alt="" />
+      <div>
+        <button type="button" class="btn sm" id="btnPickImg">이미지 파일 올리기…</button>
+        <span class="note" id="fImgNote">GitHub에 저장할 때 img 폴더로 함께 올라갑니다.</span>
+      </div>
+    </div>
+    <div class="two">
+      <label>섹션 <select id="fSection"></select></label>
+      <label id="posWrap">추가 위치
+        <select id="fPos"><option value="top">맨 위</option><option value="bottom">맨 아래</option></select>
+      </label>
+    </div>
+    <p class="warn" id="fWarn"></p>
+    <div class="foot">
+      <button type="button" class="btn" id="fCancel">취소</button>
+      <button type="submit" class="btn primary">확인</button>
+    </div>
+  </form>
+  <input type="file" id="imgPick" accept="image/*" hidden />
+</dialog>
+
+<!-- GitHub 설정 -->
+<dialog id="dlgSettings">
+  <form method="dialog" class="dlg" id="formSettings">
+    <h2>GitHub 설정</h2>
+    <p class="note">
+      저장 버튼으로 바로 사이트에 반영하려면 토큰이 필요합니다. 토큰은 <b>이 브라우저에만</b> 저장됩니다.<br />
+      GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b>에서
+      이 저장소만 선택하고 <code>Contents: Read and write</code> 권한으로 발급하세요.
+      토큰 없이도 <b>index.html 받기</b>로 파일을 받아 직접 올릴 수 있습니다.
+    </p>
+    <label>저장소 <input type="text" id="sRepo" placeholder="anna77k/anna77k.github.io" /></label>
+    <div class="two">
+      <label>브랜치 <input type="text" id="sBranch" placeholder="main" /></label>
+      <label>HTML 파일 경로 <input type="text" id="sPath" placeholder="index.html" /></label>
+    </div>
+    <label>토큰 <input type="password" id="sToken" autocomplete="off" placeholder="github_pat_..." /></label>
+    <p class="warn" id="sMsg"></p>
+    <div class="foot">
+      <button type="button" class="btn danger" id="sClear">토큰 지우기</button>
+      <button type="button" class="btn" id="sTest">연결 테스트</button>
+      <button type="button" class="btn" id="sCancel">닫기</button>
+      <button type="submit" class="btn primary">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- 상태 ----------
+  const PREFIX = '[annapig] ';
+  const state = { sections: [], active: 0, baseText: '', dirty: false, filter: '', editing: null, pendingFile: null, newUid: null };
+  const cfg = loadCfg();
+  let uidSeq = 0;
+  const $ = (id) => document.getElementById(id);
+
+  function loadCfg() {
+    let c = {};
+    try { c = JSON.parse(localStorage.getItem('annapig-admin') || '{}'); } catch (e) {}
+    return { repo: c.repo || 'anna77k/anna77k.github.io', branch: c.branch || 'main', path: c.path || 'index.html', token: c.token || '' };
+  }
+  function saveCfg() { try { localStorage.setItem('annapig-admin', JSON.stringify(cfg)); } catch (e) {} }
+
+  // ---------- 유틸 ----------
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  function toast(msg, ms = 2600) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms);
+  }
+  function urlKey(u) {
+    const m = /[?&]appId=([^&]+)/.exec(u || '');
+    return (m ? m[1] : (u || '').trim()).toLowerCase();
+  }
+  function b64FromText(text) {
+    const bytes = new TextEncoder().encode(text); let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  function textFromB64(b64) {
+    const bin = atob(b64.replace(/\s/g, '')); const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function fileToB64(file) {
+    return new Promise((res, rej) => { const r = new FileReader();
+      r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
+  }
+  const markDirty = (v = true) => { state.dirty = v; renderStatus(); };
+
+  // ---------- 파싱 / 생성 ----------
+  function parse(html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const sections = []; let cur = null;
+    doc.querySelectorAll('.section-title, .col.mb-5').forEach((el) => {
+      if (el.classList.contains('section-title')) {
+        cur = { id: el.id || 'sec' + sections.length, title: (el.querySelector('h2') || el).textContent.trim(), items: [] };
+        sections.push(cur);
+      } else if (cur) {
+        const a = el.querySelector('a'), img = el.querySelector('img'), h = el.querySelector('h5');
+        cur.items.push({
+          uid: ++uidSeq,
+          title: h ? h.textContent.replace(/\s+/g, ' ').trim() : '',
+          url: a ? (a.getAttribute('href') || '').trim() : '',
+          image: img ? (img.getAttribute('src') || '').trim() : ''
+        });
+      }
+    });
+    return sections;
+  }
+
+  function cardHtml(it) {
+    return `          <div class="col mb-5">
+            <a href="${esc(it.url)}" target="_blank">
+              <div class="card h-100">
+                <!-- Product image-->
+                <img class="card-img-top" src="${esc(it.image)}" alt="${esc(it.title)}" loading="lazy" />
+                <!-- Product details-->
+                <div class="card-body p-4">
+                  <div class="text-center">
+                    <!-- Product name-->
+                    <h5 class="fw-bolder">${esc(it.title)}</h5>
+                  </div>
+                </div>
+              </div></a>
+          </div>`;
+  }
+  function sectionHtml(sec) {
+    return `        <div id="${esc(sec.id)}" class="section-title">
+          <h2>${esc(sec.title)}</h2>
+        </div>
+        <div class="row gx-4 gx-lg-5 row-cols-2 row-cols-md-3 row-cols-xl-4 justify-content-center">
+${sec.items.map(cardHtml).join('\n')}
+        </div>`;
+  }
+  const OPEN = '<div class="container px-4 px-lg-5 mt-5">';
+  function buildHtml(baseText) {
+    const s = baseText.indexOf(OPEN), e = baseText.lastIndexOf('</section>');
+    if (s < 0 || e < 0 || e < s) throw new Error('index.html 구조를 찾지 못했습니다.');
+    const body = state.sections.map(sectionHtml).join('\n');
+    return baseText.slice(0, s) + OPEN + '\n' + body + '\n      </div>\n    ' + baseText.slice(e);
+  }
+
+  // ---------- 렌더 ----------
+  function renderStatus() {
+    const n = state.sections.reduce((a, s) => a + s.items.length, 0);
+    $('status').innerHTML = n ? `총 ${n}개 · ` + (state.dirty ? '<b class="dirty">저장 안 된 변경 있음</b>' : '변경 없음') : '';
+    $('btnSave').disabled = !state.dirty || !cfg.token;
+    $('btnSave').title = cfg.token ? '' : 'GitHub 설정에서 토큰을 먼저 입력하세요';
+  }
+  function renderTabs() {
+    $('tabs').innerHTML = state.sections.map((s, i) =>
+      `<button class="tab" role="tab" aria-selected="${i === state.active}" data-i="${i}">${esc(s.title.replace('Samsung Galaxy ', ''))}<span>${s.items.length}</span></button>`).join('');
+  }
+  function renderList() {
+    const sec = state.sections[state.active];
+    const box = $('list');
+    if (!sec) { box.innerHTML = '<div class="empty">index.html을 불러오는 중이거나 불러오지 못했습니다.<br>위의 “불러오기” 또는 “파일 열기”를 눌러 주세요.</div>'; $('hint').textContent = ''; return; }
+    const q = state.filter.trim().toLowerCase();
+    const canMove = !q;
+    $('hint').textContent = canMove
+      ? '좌측 ⋮⋮ 를 끌어서 순서를 바꾸거나 ↑ ↓ 버튼을 쓰세요. 맨 위가 사이트 맨 앞에 보입니다.'
+      : '검색 중에는 순서 변경이 꺼집니다.';
+    const rows = [];
+    sec.items.forEach((it, idx) => {
+      if (q && !(it.title.toLowerCase().includes(q) || it.url.toLowerCase().includes(q))) return;
+      const dis = canMove ? '' : 'disabled';
+      rows.push(`<div class="row${it.uid === state.newUid ? ' new' : ''}" data-uid="${it.uid}" ${canMove ? 'draggable="true"' : ''}>
+        <div class="grip${canMove ? '' : ' off'}" title="끌어서 이동">⋮⋮</div>
+        <div class="num">${idx + 1}</div>
+        <img class="thumb" src="${esc(it.image)}" alt="" loading="lazy" />
+        <div class="info"><div class="t">${esc(it.title)}</div><div class="u">${esc(it.url)}</div></div>
+        <div class="acts">
+          <button class="btn sm" data-act="top" ${dis} title="맨 위로">⤒</button>
+          <button class="btn sm" data-act="up" ${dis} title="위로">↑</button>
+          <button class="btn sm" data-act="down" ${dis} title="아래로">↓</button>
+          <button class="btn sm" data-act="edit">수정</button>
+          <button class="btn sm danger" data-act="del">삭제</button>
+        </div></div>`);
+    });
+    box.innerHTML = rows.length ? rows.join('') : '<div class="empty">표시할 항목이 없습니다.</div>';
+  }
+  function render() { renderTabs(); renderList(); renderStatus(); }
+
+  // ---------- 목록 조작 ----------
+  function find(uid) {
+    for (const s of state.sections) { const i = s.items.findIndex((x) => x.uid === uid); if (i >= 0) return { sec: s, i }; }
+    return null;
+  }
+  function move(uid, to) {
+    const f = find(uid); if (!f) return;
+    const arr = f.sec.items; const [it] = arr.splice(f.i, 1);
+    arr.splice(Math.max(0, Math.min(arr.length, to)), 0, it);
+    markDirty(); renderList();
+  }
+  $('list').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-act]'); if (!btn) return;
+    const uid = +btn.closest('.row').dataset.uid; const f = find(uid); if (!f) return;
+    const act = btn.dataset.act;
+    if (act === 'top') move(uid, 0);
+    else if (act === 'up') move(uid, f.i - 1);
+    else if (act === 'down') move(uid, f.i + 1);
+    else if (act === 'edit') openItem(f.sec.items[f.i], f.sec);
+    else if (act === 'del') {
+      if (confirm(`삭제할까요?\n\n${f.sec.items[f.i].title}`)) { f.sec.items.splice(f.i, 1); markDirty(); render(); toast('삭제했습니다'); }
+    }
+  });
+  // 드래그 앤 드롭
+  let dragUid = null;
+  $('list').addEventListener('dragstart', (e) => { const r = e.target.closest('.row'); if (!r) return; dragUid = +r.dataset.uid; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(dragUid)); });
+  $('list').addEventListener('dragover', (e) => { const r = e.target.closest('.row'); if (!r || dragUid == null) return; e.preventDefault(); document.querySelectorAll('.dragover').forEach((x) => x.classList.remove('dragover')); r.classList.add('dragover'); });
+  $('list').addEventListener('dragend', () => { dragUid = null; document.querySelectorAll('.dragover').forEach((x) => x.classList.remove('dragover')); });
+  $('list').addEventListener('drop', (e) => {
+    const r = e.target.closest('.row'); if (!r || dragUid == null) return; e.preventDefault();
+    const target = find(+r.dataset.uid), src = find(dragUid); dragUid = null;
+    if (!target || !src || target.sec !== src.sec) return;
+    move(src.sec.items[src.i].uid, target.i);
+  });
+  $('tabs').addEventListener('click', (e) => { const b = e.target.closest('.tab'); if (!b) return; state.active = +b.dataset.i; render(); });
+  $('search').addEventListener('input', (e) => { state.filter = e.target.value; renderList(); });
+
+  // ---------- 항목 편집 ----------
+  function fillSectionSelect(selected) {
+    $('fSection').innerHTML = state.sections.map((s, i) => `<option value="${i}" ${i === selected ? 'selected' : ''}>${esc(s.title)}</option>`).join('');
+  }
+  function setPreview() {
+    const v = state.pendingFile ? URL.createObjectURL(state.pendingFile) : $('fImage').value.trim();
+    $('fPreview').src = v || 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+  }
+  function openItem(item, sec) {
+    state.editing = item ? { item, sec } : null; state.pendingFile = null;
+    $('dlgItemTitle').textContent = item ? '항목 수정' : '새 항목 추가';
+    $('fTitle').value = item ? item.title : PREFIX;
+    $('fUrl').value = item ? item.url : '';
+    $('fImage').value = item ? item.image : '';
+    fillSectionSelect(item ? state.sections.indexOf(sec) : state.active);
+    $('posWrap').style.display = item ? 'none' : '';
+    $('fWarn').textContent = '';
+    $('fImgNote').textContent = cfg.token ? '파일을 고르면 GitHub에 저장할 때 img 폴더로 함께 올라갑니다.' : '파일 올리기는 GitHub 토큰이 있어야 합니다. 없으면 img 폴더에 직접 올리고 위에 img/파일명 으로 적어 주세요.';
+    $('btnPickImg').disabled = !cfg.token;
+    setPreview(); $('dlgItem').showModal();
+    if (!item) $('fTitle').setSelectionRange(PREFIX.length, PREFIX.length);
+  }
+  $('btnAdd').addEventListener('click', () => { if (!state.sections.length) return toast('먼저 index.html을 불러오세요'); openItem(null); });
+  $('fImage').addEventListener('input', () => { state.pendingFile = null; setPreview(); });
+  $('btnPickImg').addEventListener('click', () => $('imgPick').click());
+  $('imgPick').addEventListener('change', (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    state.pendingFile = f; $('fImage').value = '(저장 시 업로드) ' + f.name; setPreview(); e.target.value = '';
+  });
+  $('fCancel').addEventListener('click', () => $('dlgItem').close());
+  $('formItem').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = $('fTitle').value.trim().replace(/\s+/g, ' '), url = $('fUrl').value.trim();
+    let image = $('fImage').value.trim();
+    if (!title || !url) return;
+    if (!state.pendingFile && !image) { $('fWarn').textContent = '이미지를 입력하거나 파일을 올려 주세요.'; return; }
+    const key = urlKey(url);
+    const dup = state.sections.flatMap((s) => s.items).find((x) => urlKey(x.url) === key && (!state.editing || x !== state.editing.item));
+    if (dup && !confirm(`같은 링크가 이미 있습니다.\n\n${dup.title}\n\n그래도 저장할까요?`)) return;
+    const secIdx = +$('fSection').value, target = state.sections[secIdx];
+    let item;
+    if (state.editing) {
+      item = state.editing.item;
+      if (state.editing.sec !== target) { const o = state.editing.sec; o.items.splice(o.items.indexOf(item), 1); target.items.unshift(item); }
+    } else {
+      item = { uid: ++uidSeq };
+      if ($('fPos').value === 'top') target.items.unshift(item); else target.items.push(item);
+      state.newUid = item.uid;
+    }
+    Object.assign(item, { title, url, image: state.pendingFile ? '' : image, _file: state.pendingFile || null });
+    state.active = secIdx; state.filter = ''; $('search').value = '';
+    $('dlgItem').close(); markDirty(); render();
+    toast(state.editing ? '수정했습니다' : '추가했습니다 — 저장 버튼을 눌러 반영하세요');
+  });
+
+  // ---------- 불러오기 ----------
+  function adopt(text, label) {
+    const secs = parse(text);
+    if (!secs.length || !secs.some((s) => s.items.length)) throw new Error('상품 카드를 찾지 못했습니다. 올바른 index.html인가요?');
+    state.sections = secs; state.baseText = text; state.active = 0; state.filter = ''; state.newUid = null; $('search').value = '';
+    markDirty(false); render(); toast(label);
+  }
+  async function loadFromSite() {
+    try {
+      const r = await fetch('index.html', { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      adopt(await r.text(), '사이트에서 불러왔습니다');
+    } catch (e) {
+      renderList(); toast('자동 불러오기 실패: “파일 열기”로 index.html을 선택해 주세요', 4500);
+    }
+  }
+  $('btnLoad').addEventListener('click', () => {
+    if (state.dirty && !confirm('저장하지 않은 변경이 사라집니다. 다시 불러올까요?')) return;
+    cfg.token ? loadFromGithub().catch(() => loadFromSite()) : loadFromSite();
+  });
+  $('btnFile').addEventListener('click', () => $('filePick').click());
+  $('filePick').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { adopt(await f.text(), f.name + ' 을(를) 열었습니다'); } catch (err) { toast(err.message, 4000); }
+    e.target.value = '';
+  });
+
+  // ---------- GitHub ----------
+  async function gh(path, opt = {}) {
+    const url = `https://api.github.com/repos/${cfg.repo}/${path}`;
+    const r = await fetch(url, Object.assign({}, opt, { headers: Object.assign({
+      Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, opt.headers || {}) }));
+    if (!r.ok) {
+      let m = ''; try { m = (await r.json()).message; } catch (e) {}
+      const err = new Error(`GitHub ${r.status}: ${m || r.statusText}`); err.status = r.status; throw err;
+    }
+    return r.json();
+  }
+  async function getRemote() {
+    const d = await gh(`contents/${encodeURIComponent(cfg.path).replace(/%2F/g, '/')}?ref=${encodeURIComponent(cfg.branch)}`);
+    let text;
+    if (d.content) text = textFromB64(d.content);
+    else {
+      const r = await fetch(d.download_url, { cache: 'no-store' }); text = await r.text();
+    }
+    return { sha: d.sha, text };
+  }
+  async function loadFromGithub() {
+    const { text } = await getRemote(); adopt(text, 'GitHub에서 불러왔습니다');
+  }
+  async function putFile(path, b64, message, sha) {
+    const body = { message, content: b64, branch: cfg.branch }; if (sha) body.sha = sha;
+    return gh(`contents/${path.split('/').map(encodeURIComponent).join('/')}`, { method: 'PUT', body: JSON.stringify(body) });
+  }
+  async function saveToGithub() {
+    if (!cfg.token) return toast('먼저 GitHub 설정에서 토큰을 입력하세요');
+    const btn = $('btnSave'); btn.disabled = true; btn.textContent = '저장 중…';
+    try {
+      const remote = await getRemote();
+      if (state.baseText && remote.text !== state.baseText &&
+          !confirm('불러온 뒤 GitHub의 index.html이 바뀌었습니다.\n내 목록으로 덮어쓸까요?\n(취소하면 저장하지 않습니다)')) return;
+      // 새 이미지 업로드
+      const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+      for (const sec of state.sections) for (const it of sec.items) {
+        if (!it._file) continue;
+        const safe = it._file.name.toLowerCase().replace(/[^a-z0-9._-]/g, '_');
+        const path = `img/${stamp}-${safe}`;
+        await putFile(path, await fileToB64(it._file), `admin: add image ${safe}`);
+        it.image = path; it._file = null;
+      }
+      const html = buildHtml(remote.text);
+      const n = state.sections.reduce((a, s) => a + s.items.length, 0);
+      await putFile(cfg.path, b64FromText(html), `admin: update product list (${n} items)`, remote.sha);
+      state.baseText = html; markDirty(false); render();
+      toast('저장했습니다. 사이트 반영까지 1~2분 걸릴 수 있어요', 5000);
+    } catch (e) {
+      toast(e.message, 6000);
+    } finally { btn.textContent = 'GitHub에 저장'; renderStatus(); }
+  }
+  $('btnSave').addEventListener('click', saveToGithub);
+
+  $('btnDownload').addEventListener('click', () => {
+    if (!state.baseText) return toast('먼저 index.html을 불러오세요');
+    if (state.sections.some((s) => s.items.some((i) => i._file))) toast('이미지 파일 업로드는 GitHub 저장에서만 됩니다. 이미지 칸을 img/파일명 으로 바꿔 주세요.', 5000);
+    const html = buildHtml(state.baseText);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' })); a.download = 'index.html';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+
+  // ---------- 설정 ----------
+  $('btnSettings').addEventListener('click', () => {
+    $('sRepo').value = cfg.repo; $('sBranch').value = cfg.branch; $('sPath').value = cfg.path; $('sToken').value = cfg.token;
+    $('sMsg').textContent = ''; $('dlgSettings').showModal();
+  });
+  $('sCancel').addEventListener('click', () => $('dlgSettings').close());
+  function readSettings() {
+    cfg.repo = $('sRepo').value.trim() || 'anna77k/anna77k.github.io';
+    cfg.branch = $('sBranch').value.trim() || 'main'; cfg.path = $('sPath').value.trim() || 'index.html';
+    cfg.token = $('sToken').value.trim();
+  }
+  $('formSettings').addEventListener('submit', (e) => { e.preventDefault(); readSettings(); saveCfg(); $('dlgSettings').close(); renderStatus(); toast('설정을 저장했습니다'); });
+  $('sClear').addEventListener('click', () => { $('sToken').value = ''; cfg.token = ''; saveCfg(); renderStatus(); $('sMsg').textContent = '토큰을 지웠습니다.'; });
+  $('sTest').addEventListener('click', async () => {
+    readSettings(); const m = $('sMsg'); m.style.color = 'var(--muted)'; m.textContent = '확인 중…';
+    try {
+      const repo = await gh('');
+      m.style.color = repo.permissions && repo.permissions.push ? 'var(--ok)' : 'var(--danger)';
+      m.textContent = repo.permissions && repo.permissions.push ? `연결 OK — ${repo.full_name} 쓰기 가능` : '읽기만 가능합니다. 토큰에 Contents: Read and write 권한이 필요해요.';
+    } catch (e) { m.style.color = 'var(--danger)'; m.textContent = e.message; }
+  });
+
+  window.addEventListener('beforeunload', (e) => { if (state.dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  // 테스트/디버그용
+  window.__admin = { state, parse, buildHtml, adopt };
+
+  render();
+  loadFromSite();
+})();
+</script>
+</body>
+</html>
