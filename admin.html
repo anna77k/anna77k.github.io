@@ -52,6 +52,9 @@
   .info .t { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .info .u { font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .acts { display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end; }
+  .pill { display:inline-block; font-size:11px; font-weight:800; letter-spacing:.03em; padding:1px 8px; border-radius:999px; color:#fff; margin-right:6px; vertical-align:1px; }
+  .pill.b-new { background:#e0457b; } .pill.b-best { background:#f59e0b; } .pill.b-season { background:#1f9d62; }
+  .chk { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); cursor:pointer; flex-direction:row; }
   .empty { text-align:center; color:var(--muted); padding:40px 0; }
   dialog { border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--text); padding:0;
     width:min(560px, calc(100vw - 24px)); box-shadow:0 20px 60px rgba(0,0,0,.3); }
@@ -97,6 +100,8 @@
   <div class="tools">
     <div class="tabs" id="tabs" role="tablist"></div>
     <input class="search" id="search" type="search" placeholder="제목·링크 검색" />
+    <label class="chk"><input type="checkbox" id="onlyFeat" /> 추천만 보기</label>
+    <button class="btn sm" id="btnClearFeat" title="모든 항목의 추천 표시를 해제">추천 모두 해제</button>
     <button class="btn primary" id="btnAdd">＋ 새 항목</button>
   </div>
   <p class="hint" id="hint"></p>
@@ -125,6 +130,14 @@
         <span class="note" id="fImgNote">GitHub에 저장할 때 img 폴더로 함께 올라갑니다.</span>
       </div>
     </div>
+    <label>추천 표시 <span style="font-weight:400">(사이트 맨 위 Featured 구역에 노출)</span>
+      <select id="fBadge">
+        <option value="">없음</option>
+        <option value="new">NEW — 신작</option>
+        <option value="best">BEST — 인기</option>
+        <option value="season">🎄 SEASON — 시즌</option>
+      </select>
+    </label>
     <div class="two">
       <label>섹션 <select id="fSection"></select></label>
       <label id="posWrap">추가 위치
@@ -174,6 +187,7 @@
 
   // ---------- 상태 ----------
   const PREFIX = '[annapig] ';
+  const BADGE = { 'new': 'NEW', best: 'BEST', season: '🎄 SEASON' };
   const state = { sections: [], active: 0, baseText: '', dirty: false, filter: '', editing: null, pendingFile: null, newUid: null };
   const cfg = loadCfg();
   let uidSeq = 0;
@@ -226,7 +240,8 @@
           uid: ++uidSeq,
           title: h ? h.textContent.replace(/\s+/g, ' ').trim() : '',
           url: a ? (a.getAttribute('href') || '').trim() : '',
-          image: img ? (img.getAttribute('src') || '').trim() : ''
+          image: img ? (img.getAttribute('src') || '').trim() : '',
+          badge: (el.getAttribute('data-badge') || '').trim()
         });
       }
     });
@@ -234,7 +249,7 @@
   }
 
   function cardHtml(it) {
-    return `          <div class="col mb-5">
+    return `          <div class="col mb-5"${it.badge ? ` data-badge="${esc(it.badge)}"` : ''}>
             <a href="${esc(it.url)}" target="_blank">
               <div class="card h-100">
                 <!-- Product image-->
@@ -268,7 +283,8 @@ ${sec.items.map(cardHtml).join('\n')}
   // ---------- 렌더 ----------
   function renderStatus() {
     const n = state.sections.reduce((a, s) => a + s.items.length, 0);
-    $('status').innerHTML = n ? `총 ${n}개 · ` + (state.dirty ? '<b class="dirty">저장 안 된 변경 있음</b>' : '변경 없음') : '';
+    const nf = state.sections.reduce((a, s) => a + s.items.filter((i) => i.badge).length, 0);
+    $('status').innerHTML = n ? `총 ${n}개 · 추천 ${nf}개${nf > 12 ? ' (12개 이하 권장)' : ''} · ` + (state.dirty ? '<b class="dirty">저장 안 된 변경 있음</b>' : '변경 없음') : '';
     $('btnSave').disabled = !state.dirty || !cfg.token;
     $('btnSave').title = cfg.token ? '' : 'GitHub 설정에서 토큰을 먼저 입력하세요';
   }
@@ -281,19 +297,21 @@ ${sec.items.map(cardHtml).join('\n')}
     const box = $('list');
     if (!sec) { box.innerHTML = '<div class="empty">index.html을 불러오는 중이거나 불러오지 못했습니다.<br>위의 “불러오기” 또는 “파일 열기”를 눌러 주세요.</div>'; $('hint').textContent = ''; return; }
     const q = state.filter.trim().toLowerCase();
-    const canMove = !q;
+    const onlyFeat = $('onlyFeat').checked;
+    const canMove = !q && !onlyFeat;
     $('hint').textContent = canMove
-      ? '좌측 ⋮⋮ 를 끌어서 순서를 바꾸거나 ↑ ↓ 버튼을 쓰세요. 맨 위가 사이트 맨 앞에 보입니다.'
-      : '검색 중에는 순서 변경이 꺼집니다.';
+      ? '좌측 ⋮⋮ 를 끌어서 순서를 바꾸거나 ↑ ↓ 버튼을 쓰세요. 맨 위가 사이트 맨 앞에 보입니다. 추천 표시는 “수정”에서 지정합니다.'
+      : '검색/추천 필터 중에는 순서 변경이 꺼집니다.';
     const rows = [];
     sec.items.forEach((it, idx) => {
       if (q && !(it.title.toLowerCase().includes(q) || it.url.toLowerCase().includes(q))) return;
+      if (onlyFeat && !it.badge) return;
       const dis = canMove ? '' : 'disabled';
       rows.push(`<div class="row${it.uid === state.newUid ? ' new' : ''}" data-uid="${it.uid}" ${canMove ? 'draggable="true"' : ''}>
         <div class="grip${canMove ? '' : ' off'}" title="끌어서 이동">⋮⋮</div>
         <div class="num">${idx + 1}</div>
         <img class="thumb" src="${esc(it.image)}" alt="" loading="lazy" />
-        <div class="info"><div class="t">${esc(it.title)}</div><div class="u">${esc(it.url)}</div></div>
+        <div class="info"><div class="t">${it.badge ? `<span class="pill b-${esc(it.badge)}">${esc(BADGE[it.badge] || it.badge)}</span>` : ''}${esc(it.title)}</div><div class="u">${esc(it.url)}</div></div>
         <div class="acts">
           <button class="btn sm" data-act="top" ${dis} title="맨 위로">⤒</button>
           <button class="btn sm" data-act="up" ${dis} title="위로">↑</button>
@@ -341,6 +359,14 @@ ${sec.items.map(cardHtml).join('\n')}
     move(src.sec.items[src.i].uid, target.i);
   });
   $('tabs').addEventListener('click', (e) => { const b = e.target.closest('.tab'); if (!b) return; state.active = +b.dataset.i; render(); });
+  $('onlyFeat').addEventListener('change', renderList);
+  $('btnClearFeat').addEventListener('click', () => {
+    const n = state.sections.reduce((a, s) => a + s.items.filter((i) => i.badge).length, 0);
+    if (!n) return toast('추천 표시된 항목이 없습니다');
+    if (!confirm(`추천 표시 ${n}개를 모두 해제할까요?\n(상품은 삭제되지 않고 전체 목록에 그대로 남습니다)`)) return;
+    state.sections.forEach((s) => s.items.forEach((i) => { i.badge = ''; }));
+    markDirty(); render(); toast('추천을 모두 해제했습니다');
+  });
   $('search').addEventListener('input', (e) => { state.filter = e.target.value; renderList(); });
 
   // ---------- 항목 편집 ----------
@@ -357,6 +383,7 @@ ${sec.items.map(cardHtml).join('\n')}
     $('fTitle').value = item ? item.title : PREFIX;
     $('fUrl').value = item ? item.url : '';
     $('fImage').value = item ? item.image : '';
+    $('fBadge').value = item ? (item.badge || '') : '';
     fillSectionSelect(item ? state.sections.indexOf(sec) : state.active);
     $('posWrap').style.display = item ? 'none' : '';
     $('fWarn').textContent = '';
@@ -392,7 +419,7 @@ ${sec.items.map(cardHtml).join('\n')}
       if ($('fPos').value === 'top') target.items.unshift(item); else target.items.push(item);
       state.newUid = item.uid;
     }
-    Object.assign(item, { title, url, image: state.pendingFile ? '' : image, _file: state.pendingFile || null });
+    Object.assign(item, { title, url, image: state.pendingFile ? '' : image, badge: $('fBadge').value, _file: state.pendingFile || null });
     state.active = secIdx; state.filter = ''; $('search').value = '';
     $('dlgItem').close(); markDirty(); render();
     toast(state.editing ? '수정했습니다' : '추가했습니다 — 저장 버튼을 눌러 반영하세요');
