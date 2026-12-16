@@ -43,7 +43,7 @@
   .row { display:grid; grid-template-columns:22px 28px 56px 1fr auto; gap:10px; align-items:center;
     background:var(--panel); border:1px solid var(--line); border-radius:11px; padding:8px 10px; box-shadow:var(--shadow); }
   .row.dragover { outline:2px dashed var(--accent); }
-  .row.new { background:var(--accent-soft); }
+  .row.new { background:color-mix(in srgb, #2563eb 12%, var(--panel)); }
   .grip { cursor:grab; color:var(--muted); text-align:center; user-select:none; }
   .grip.off { opacity:.25; cursor:default; }
   .num { color:var(--muted); font-size:12px; text-align:right; font-variant-numeric:tabular-nums; }
@@ -53,7 +53,7 @@
   .info .u { font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .acts { display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end; }
   .pill { display:inline-block; font-size:11px; font-weight:800; letter-spacing:.03em; padding:1px 8px; border-radius:999px; color:#fff; margin-right:6px; vertical-align:1px; }
-  .pill.b-new { background:#e0457b; } .pill.b-best { background:#f59e0b; } .pill.b-season { background:#7048e8; }
+  .pill.b-new { background:#2563eb; } .pill.b-best { background:#f59e0b; } .pill.b-season { background:#7048e8; }
   .chk { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); cursor:pointer; flex-direction:row; }
   .empty { text-align:center; color:var(--muted); padding:40px 0; }
   dialog { border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--text); padding:0;
@@ -300,7 +300,7 @@ ${sec.items.map(cardHtml).join('\n')}
     const onlyFeat = $('onlyFeat').checked;
     const canMove = !q && !onlyFeat;
     $('hint').textContent = canMove
-      ? '좌측 ⋮⋮ 를 끌어서 순서를 바꾸거나 ↑ ↓ 버튼을 쓰세요. 맨 위가 사이트 맨 앞에 보입니다. 추천 표시는 “수정”에서 지정합니다.'
+      ? '좌측 ⋮⋮ 를 끌거나 ↑ ↓, 번호 버튼으로 순서를 바꾸세요. 멀리 옮길 때는 “번호”가 편해요. 맨 위가 사이트 맨 앞에 보입니다. 추천 표시는 “수정”에서 지정합니다.'
       : '검색/추천 필터 중에는 순서 변경이 꺼집니다.';
     const rows = [];
     sec.items.forEach((it, idx) => {
@@ -316,6 +316,7 @@ ${sec.items.map(cardHtml).join('\n')}
           <button class="btn sm" data-act="top" ${dis} title="맨 위로">⤒</button>
           <button class="btn sm" data-act="up" ${dis} title="위로">↑</button>
           <button class="btn sm" data-act="down" ${dis} title="아래로">↓</button>
+          <button class="btn sm" data-act="pos" ${dis} title="원하는 번호 위치로 이동">번호</button>
           <button class="btn sm" data-act="edit">수정</button>
           <button class="btn sm danger" data-act="del">삭제</button>
         </div></div>`);
@@ -342,6 +343,11 @@ ${sec.items.map(cardHtml).join('\n')}
     if (act === 'top') move(uid, 0);
     else if (act === 'up') move(uid, f.i - 1);
     else if (act === 'down') move(uid, f.i + 1);
+    else if (act === 'pos') {
+      const n = f.sec.items.length, v = prompt(`이동할 위치 번호를 입력하세요 (1 ~ ${n})\n현재 ${f.i + 1}번`, String(f.i + 1));
+      const k = parseInt(v, 10);
+      if (v !== null && k >= 1 && k <= n) move(uid, k - 1); else if (v !== null) toast('1 ~ ' + n + ' 사이 숫자를 입력하세요');
+    }
     else if (act === 'edit') openItem(f.sec.items[f.i], f.sec);
     else if (act === 'del') {
       if (confirm(`삭제할까요?\n\n${f.sec.items[f.i].title}`)) { f.sec.items.splice(f.i, 1); markDirty(); render(); toast('삭제했습니다'); }
@@ -350,7 +356,9 @@ ${sec.items.map(cardHtml).join('\n')}
   // 드래그 앤 드롭
   let dragUid = null;
   $('list').addEventListener('dragstart', (e) => { const r = e.target.closest('.row'); if (!r) return; dragUid = +r.dataset.uid; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(dragUid)); });
-  $('list').addEventListener('dragover', (e) => { const r = e.target.closest('.row'); if (!r || dragUid == null) return; e.preventDefault(); document.querySelectorAll('.dragover').forEach((x) => x.classList.remove('dragover')); r.classList.add('dragover'); });
+  $('list').addEventListener('dragover', (e) => {
+    if (dragUid != null) { const y = e.clientY, h = window.innerHeight; if (y < 110) window.scrollBy(0, -(110 - y) / 4 - 4); else if (y > h - 110) window.scrollBy(0, (y - (h - 110)) / 4 + 4); }
+    const r = e.target.closest('.row'); if (!r || dragUid == null) return; e.preventDefault(); document.querySelectorAll('.dragover').forEach((x) => x.classList.remove('dragover')); r.classList.add('dragover'); });
   $('list').addEventListener('dragend', () => { dragUid = null; document.querySelectorAll('.dragover').forEach((x) => x.classList.remove('dragover')); });
   $('list').addEventListener('drop', (e) => {
     const r = e.target.closest('.row'); if (!r || dragUid == null) return; e.preventDefault();
