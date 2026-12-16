@@ -51,7 +51,7 @@
       .feat-title p { margin:26px 0 0; color:var(--ap-mute); font-size:14px; }
       .featured { padding-top:8px; background:linear-gradient(180deg,#fff 0%,#fff8fa 100%); border-bottom:1px solid var(--ap-line); }
       .featured .col { position:relative; }
-      .badge-tag { position:absolute; top:10px; left:calc(var(--bs-gutter-x, 1.5rem) / 2 + 10px); z-index:2; font-size:12px; font-weight:800; letter-spacing:.04em; padding:3px 10px; border-radius:999px; color:#fff; box-shadow:0 2px 6px rgba(0,0,0,.18); pointer-events:none; }
+      .badge-tag { position:absolute; top:8px; left:calc(var(--bs-gutter-x, 1.5rem) / 2 + 8px); z-index:2; font-size:10px; font-weight:800; letter-spacing:.03em; padding:2px 8px; border-radius:999px; color:#fff; box-shadow:0 2px 6px rgba(0,0,0,.18); pointer-events:none; }
       .badge-tag.b-new { background:#e0457b; } .badge-tag.b-best { background:#f59e0b; } .badge-tag.b-season { background:#1f9d62; }
       .container.mt-5 { margin-top:1.5rem !important; }
       .card-img-top { aspect-ratio:1/1; object-fit:contain; background:#f3f3f5; overflow:hidden; }
@@ -91,7 +91,7 @@
     <section class="featured" id="featured" hidden>
       <div class="container px-4 px-lg-5">
         <div class="feat-title" id="F">
-          <h2>Featured</h2>
+          <h2>Top Picks</h2>
           <p>New · Best · Seasonal picks</p>
         </div>
         <div class="row gx-4 gx-lg-5 row-cols-2 row-cols-md-3 row-cols-xl-4 justify-content-center" id="featuredRow"></div>
@@ -5904,7 +5904,7 @@
         cards.forEach(function (c) { c._t = clean(c.querySelector('h5').textContent); });
 
         // ---- Featured (data-badge 카드를 맨 위로 복사) ----
-        var LABEL = { 'new': 'NEW', best: 'BEST', season: '\uD83C\uDF84 SEASON' };
+        var LABEL = { 'new': 'NEW', best: 'BEST', season: 'SEASON' };
         var ORDER = { 'new': 0, season: 1, best: 2 };
         var feat = document.getElementById('featured'), frow = document.getElementById('featuredRow');
         var picks = cards.filter(function (c) { return LABEL[c.getAttribute('data-badge')]; })
@@ -5919,7 +5919,7 @@
         if (hasFeat) {
           feat.hidden = false;
           var nav = document.querySelector('.nav-links');
-          var fl = document.createElement('a'); fl.href = '#F'; fl.setAttribute('data-sec', 'F'); fl.textContent = 'Featured';
+          var fl = document.createElement('a'); fl.href = '#F'; fl.setAttribute('data-sec', 'F'); fl.textContent = 'Top Picks';
           nav.insertBefore(fl, nav.firstChild);
         }
 
