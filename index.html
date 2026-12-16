@@ -55,7 +55,7 @@
       .featured { padding-top:8px; background:linear-gradient(180deg,#fff 0%,#f6f6f8 100%); border-bottom:1px solid var(--ap-line); }
       .featured .col { position:relative; }
       .badge-tag { position:absolute; top:8px; left:calc(var(--bs-gutter-x, 1.5rem) / 2 + 8px); z-index:2; font-size:10px; font-weight:800; letter-spacing:.03em; padding:2px 8px; border-radius:999px; color:#fff; box-shadow:0 2px 6px rgba(0,0,0,.18); pointer-events:none; }
-      .badge-tag.b-new { background:#2563eb; } .badge-tag.b-best { background:#f59e0b; } .badge-tag.b-season { background:#7048e8; }
+      .badge-tag.b-new { background:#ffa000; } .badge-tag.b-best { background:#eb4025; } .badge-tag.b-season { background:#7048e8; }
       .container.mt-5 { margin-top:1.5rem !important; }
       .card-img-top { aspect-ratio:1/1; object-fit:contain; background:#f3f3f5; overflow:hidden; }
       #empty { display:none; text-align:center; color:var(--ap-mute); padding:60px 16px; }
@@ -6119,7 +6119,8 @@
         q.addEventListener('input', apply);
         // 이 페이지의 우클릭/선택 차단이 검색창에는 적용되지 않도록
         q.addEventListener('selectstart', function (e) { e.stopPropagation(); });
-        document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        ['contextmenu','auxclick'].forEach(function (t) { window.addEventListener(t, function (e) { if (t === 'contextmenu' || e.button === 2) { e.preventDefault(); e.stopPropagation(); } }, true); });
+        document.addEventListener('mousedown', function (e) { if (e.button === 2) e.preventDefault(); }, true);
 
         // 현재 보고 있는 섹션 강조 (스크롤 위치 기준)
         var navEl = document.querySelector('.site-nav'), ticking = false;
